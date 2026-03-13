@@ -1,35 +1,51 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, Alert } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { LogoutButton } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 
-interface UserProfileScreenProps {
-  navigation?: any;
-}
+export default function UserProfileScreen() {
+  const router = useRouter();
+  const { user, logout } = useAuth();
 
-export default function UserProfileScreen({ navigation }: UserProfileScreenProps) {
-  const { user } = useAuth();
+  const handleLogout = () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to logout?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Logout', 
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+            router.replace('/login');
+          }
+        },
+      ]
+    );
+  };
 
   const menuItems = [
-    { title: 'My Profile', icon: 'account', screen: 'Profile' },
-    { title: 'Edit Profile', icon: 'pencil', screen: 'EditProfile' },
-    { title: 'Change Password', icon: 'lock', screen: 'ChangePassword' },
-    { title: 'My Products', icon: 'package-variant', screen: 'MyProducts' },
-    { title: 'Orders', icon: 'cart', screen: 'OrdersList' },
-    { title: 'Settings', icon: 'cog', screen: 'Settings' },
-    { title: 'Help & Support', icon: 'help-circle', screen: 'Help' },
+    { title: 'My Profile', icon: 'account', action: () => Alert.alert('Coming Soon', 'My Profile coming soon!') },
+    { title: 'Edit Profile', icon: 'pencil', action: () => Alert.alert('Coming Soon', 'Edit Profile coming soon!') },
+    { title: 'Change Password', icon: 'lock', action: () => Alert.alert('Coming Soon', 'Change Password coming soon!') },
+    { title: 'My Products', icon: 'package-variant', action: () => Alert.alert('Coming Soon', 'My Products coming soon!') },
+    { title: 'Orders', icon: 'cart', action: () => Alert.alert('Coming Soon', 'Orders coming soon!') },
+    { title: 'Settings', icon: 'cog', action: () => Alert.alert('Coming Soon', 'Settings coming soon!') },
+    { title: 'Help & Support', icon: 'help-circle', action: () => Alert.alert('Coming Soon', 'Help & Support coming soon!') },
   ];
 
   return (
     <ScrollView style={styles.container}>
       <View style={styles.header}>
         <Image 
-          source={{ uri: user?.avatar || 'https://via.placeholder.com/100' }} 
+          source={{ uri: user?.avatar || user?.coverImage || 'https://via.placeholder.com/100' }} 
           style={styles.avatar}
         />
-        <Text style={styles.name}>{user?.username || 'User'}</Text>
+        <Text style={styles.name}>{user?.fullName || user?.userName || 'User'}</Text>
         <Text style={styles.email}>{user?.email || 'user@example.com'}</Text>
         <View style={styles.roleBadge}>
           <Text style={styles.roleText}>{user?.role || 'user'}</Text>
@@ -41,7 +57,7 @@ export default function UserProfileScreen({ navigation }: UserProfileScreenProps
           <TouchableOpacity 
             key={item.title} 
             style={styles.menuItem}
-            onPress={() => navigation?.navigate(item.screen)}
+            onPress={item.action}
           >
             <MaterialCommunityIcons name={item.icon as any} size={24} color={Colors.light.tint} />
             <Text style={styles.menuItemText}>{item.title}</Text>
@@ -49,7 +65,7 @@ export default function UserProfileScreen({ navigation }: UserProfileScreenProps
           </TouchableOpacity>
         ))}
 
-        <LogoutButton onPress={() => navigation?.navigate('Login')} />
+        <LogoutButton onPress={handleLogout} />
       </View>
     </ScrollView>
   );

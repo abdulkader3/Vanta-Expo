@@ -1,57 +1,121 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { useRouter } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { FormInput, AvatarUpload } from '@/components/ui';
-import { useAuth } from '@/context/AuthContext';
+import { authService } from '@/services/authService';
 
-interface SignUpScreenProps {
-  navigation?: any;
-}
-
-export default function SignUpScreen({ navigation }: SignUpScreenProps) {
+export default function SignUpScreen() {
+  const router = useRouter();
   const [username, setUsername] = useState('');
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [avatar, setAvatar] = useState<string | undefined>();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const { login, isLoading } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSignUp = async () => {
-    if (!username || !email || !password || !confirmPassword) {
-      setError('Please fill in all fields');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
-      return;
-    }
+  const handleAvatarPick = async () => {
     try {
-      setError('');
-      // Simulate signup - in real app would call authService.register
-      Alert.alert('Success', 'Account created successfully!');
-      if (navigation) navigation.replace('Login');
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      
+      if (status !== 'granted') {
+        Alert.alert('Permission Required', 'Please allow access to your photo library to upload an avatar.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        setAvatar(result.assets[0].uri);
+      }
     } catch (err) {
-      setError('Failed to create account');
+      console.error('Error picking image:', err);
     }
   };
 
-  const handleAvatarPick = () => {
-    // Mock avatar selection
-    setAvatar('https://picsum.photos/200');
+  const validateForm = (): boolean => {
+    if (!username.trim()) {
+      setError('Username is required');
+      return false;
+    }
+    if (!fullName.trim()) {
+      setError('Full name is required');
+      return false;
+    }
+    if (!email.trim()) {
+      setError('Email is required');
+      return false;
+    }
+    if (!password) {
+      setError('Password is required');
+      return false;
+    }
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters');
+      return false;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      return false;
+    }
+    if (!avatar) {
+      setError('Avatar is required');
+      return false;
+    }
+    return true;
+  };
+
+  const handleSignUp = async () => {
+    if (!validateForm()) {
+      return;
+    }
+
+    setError('');
+    setIsSubmitting(true);
+
+    try {
+      await authService.register({
+        userName: username.trim().toLowerCase(),
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        password: password,
+        avatar: avatar!,
+      });
+      
+      Alert.alert(
+        'Success', 
+        'Account created successfully! Please sign in to continue.',
+        [
+          { 
+            text: 'OK', 
+            onPress: () => {
+              router.replace('/login');
+            }
+          }
+        ]
+      );
+    } catch (err: any) {
+      setError(err.message || 'Failed to create account. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <LinearGradient colors={['#667eea', '#764ba2']} style={styles.container}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.keyboardView}>
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
             <MaterialCommunityIcons name="account-circle" size={80} color="#fff" />
             <Text style={styles.title}>Create Account</Text>
@@ -60,7 +124,12 @@ export default function SignUpScreen({ navigation }: SignUpScreenProps) {
 
           <View style={styles.form}>
             <View style={styles.avatarContainer}>
-              <AvatarUpload image={avatar} onPress={handleAvatarPick} size={100} />
+              <AvatarUpload 
+                image={avatar} 
+                onPress={handleAvatarPick} 
+                size={100} 
+              />
+              <Text style={styles.avatarHint}>Tap to add avatar (required)</Text>
             </View>
 
             <FormInput
@@ -69,6 +138,15 @@ export default function SignUpScreen({ navigation }: SignUpScreenProps) {
               value={username}
               onChangeText={setUsername}
               autoCapitalize="none"
+              autoCorrect={false}
+            />
+
+            <FormInput
+              label="Full Name"
+              placeholder="Enter your full name"
+              value={fullName}
+              onChangeText={setFullName}
+              autoCapitalize="words"
             />
             
             <FormInput
@@ -78,6 +156,7 @@ export default function SignUpScreen({ navigation }: SignUpScreenProps) {
               onChangeText={setEmail}
               keyboardType="email-address"
               autoCapitalize="none"
+              autoCorrect={false}
             />
             
             <FormInput
@@ -86,6 +165,7 @@ export default function SignUpScreen({ navigation }: SignUpScreenProps) {
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
+              autoCapitalize="none"
             />
 
             <FormInput
@@ -94,23 +174,40 @@ export default function SignUpScreen({ navigation }: SignUpScreenProps) {
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               secureTextEntry={!showPassword}
+              autoCapitalize="none"
             />
+
+            <TouchableOpacity 
+              style={styles.togglePassword}
+              onPress={() => setShowPassword(!showPassword)}
+            >
+              <MaterialCommunityIcons 
+                name={showPassword ? 'eye-off' : 'eye'} 
+                size={20} 
+                color={Colors.light.icon} 
+              />
+              <Text style={styles.togglePasswordText}>
+                {showPassword ? 'Hide' : 'Show'} Password
+              </Text>
+            </TouchableOpacity>
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
             <TouchableOpacity 
-              style={styles.signupButton} 
+              style={[styles.signupButton, isSubmitting && styles.signupButtonDisabled]} 
               onPress={handleSignUp}
-              disabled={isLoading}
+              disabled={isSubmitting}
             >
-              <Text style={styles.signupButtonText}>
-                {isLoading ? 'Creating...' : 'Create Account'}
-              </Text>
+              {isSubmitting ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.signupButtonText}>Create Account</Text>
+              )}
             </TouchableOpacity>
 
             <View style={styles.loginContainer}>
               <Text style={styles.loginText}>Already have an account? </Text>
-              <TouchableOpacity onPress={() => navigation?.goBack()}>
+              <TouchableOpacity onPress={() => router.back()}>
                 <Text style={styles.loginLink}>Sign In</Text>
               </TouchableOpacity>
             </View>
@@ -157,11 +254,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
   },
+  avatarHint: {
+    fontSize: 12,
+    color: Colors.light.icon,
+    marginTop: 8,
+  },
   error: {
     color: '#ff4444',
     fontSize: 14,
     marginBottom: 12,
     textAlign: 'center',
+  },
+  togglePassword: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  togglePasswordText: {
+    marginLeft: 8,
+    fontSize: 14,
+    color: Colors.light.icon,
   },
   signupButton: {
     backgroundColor: '#667eea',
@@ -169,6 +281,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     marginTop: 8,
+  },
+  signupButtonDisabled: {
+    opacity: 0.7,
   },
   signupButtonText: {
     color: '#fff',

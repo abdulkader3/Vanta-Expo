@@ -1,27 +1,54 @@
 export interface User {
-  id: string;
+  _id: string;
+  id?: string;
+  userName: string;
+  username?: string;
+  fullName: string;
   email: string;
-  username: string;
   avatar?: string;
   coverImage?: string;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'developer_admin';
+  isGuest: boolean;
+  mobile?: string;
+  address?: string;
   createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductOwner {
+  _id: string;
+  userName: string;
+  fullName: string;
+  email: string;
+}
+
+export interface ProductSize {
+  name: string;
+  stock: number;
 }
 
 export interface Product {
-  id: string;
-  name: string;
+  _id: string;
+  id?: string;
+  productName: string;
+  name?: string;
   description: string;
   price: number;
+  discountedPrice?: number;
   category: string;
   categoryId?: string;
+  productImage: string;
   images: string[];
-  sizes: string[];
-  colors: string[];
+  sizes: ProductSize[];
+  specifications?: Record<string, any>;
+  tags: string[];
   stock: number;
-  status: 'active' | 'pending' | 'rejected';
+  status: 'pending' | 'active' | 'rejected';
   brand?: string;
-  userId: string;
+  owner: ProductOwner;
+  isActive: boolean;
+  rating: number;
+  numReviews: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -34,35 +61,38 @@ export interface Category {
   createdAt: string;
 }
 
+export interface OrderCustomer {
+  _id: string;
+  phone: string;
+  name: string;
+  address: string;
+}
+
+export interface OrderProduct {
+  _id: string;
+  productName: string;
+  description?: string;
+  price: number;
+  productImage: string;
+  category: string;
+  brand?: string;
+  stock: number;
+  images?: string[];
+  sizes?: { name: string; stock: number }[];
+}
+
 export interface Order {
-  id: string;
-  userId: string;
-  products: OrderItem[];
-  totalAmount: number;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
-  shippingAddress: Address;
-  paymentMethod: string;
-  paymentStatus: 'pending' | 'paid' | 'failed';
+  _id: string;
+  id?: string;
+  customerId: OrderCustomer;
+  productId: OrderProduct;
+  name: string;
+  mobile: string;
+  address: string;
+  status: 'Pending' | 'Confirmed' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
+  size?: string;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface OrderItem {
-  productId: string;
-  name: string;
-  price: number;
-  quantity: number;
-  size?: string;
-  color?: string;
-  image: string;
-}
-
-export interface Address {
-  street: string;
-  city: string;
-  state: string;
-  zipCode: string;
-  country: string;
 }
 
 export interface AuthResponse {
@@ -73,8 +103,10 @@ export interface AuthResponse {
 
 export interface ApiResponse<T> {
   success: boolean;
+  statusCode: number;
+  message: string;
   data: T;
-  message?: string;
+  errors?: any[];
 }
 
 export interface PaginatedResponse<T> {

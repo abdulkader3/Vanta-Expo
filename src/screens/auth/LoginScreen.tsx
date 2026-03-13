@@ -1,33 +1,37 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { FormInput } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 
-interface LoginScreenProps {
-  navigation?: any;
-}
-
-export default function LoginScreen({ navigation }: LoginScreenProps) {
-  const [email, setEmail] = useState('');
+export default function LoginScreen() {
+  const router = useRouter();
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { login, isLoading } = useAuth();
 
   const handleLogin = async () => {
-    if (!email || !password) {
+    if (!identifier || !password) {
       setError('Please fill in all fields');
       return;
     }
+
+    setError('');
+    setIsSubmitting(true);
+
     try {
-      setError('');
-      await login(email, password);
-      if (navigation) navigation.replace('MainTabs');
-    } catch (err) {
-      setError('Invalid credentials');
+      await login(identifier, password);
+      router.replace('/(tabs)');
+    } catch (err: any) {
+      setError(err.message || 'Invalid credentials. Please try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -43,46 +47,52 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
 
           <View style={styles.form}>
             <FormInput
-              label="Email"
-              placeholder="Enter your email"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
+              label="Username or Email"
+              placeholder="Enter your username or email"
+              value={identifier}
+              onChangeText={setIdentifier}
               autoCapitalize="none"
+              autoCorrect={false}
             />
             
-            <FormInput
-              label="Password"
-              placeholder="Enter your password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              rightIcon={
-                <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                  <MaterialCommunityIcons 
-                    name={showPassword ? 'eye-off' : 'eye'} 
-                    size={24} 
-                    color={Colors.light.icon} 
-                  />
-                </TouchableOpacity>
-              }
-            />
+            <View style={styles.passwordContainer}>
+              <FormInput
+                label="Password"
+                placeholder="Enter your password"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity 
+                style={styles.eyeIcon} 
+                onPress={() => setShowPassword(!showPassword)}
+              >
+                <MaterialCommunityIcons 
+                  name={showPassword ? 'eye-off' : 'eye'} 
+                  size={24} 
+                  color={Colors.light.icon} 
+                />
+              </TouchableOpacity>
+            </View>
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
             <TouchableOpacity 
-              style={styles.loginButton} 
+              style={[styles.loginButton, isSubmitting && styles.loginButtonDisabled]} 
               onPress={handleLogin}
-              disabled={isLoading}
+              disabled={isSubmitting || isLoading}
             >
-              <Text style={styles.loginButtonText}>
-                {isLoading ? 'Signing in...' : 'Sign In'}
-              </Text>
+              {isSubmitting || isLoading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.loginButtonText}>Sign In</Text>
+              )}
             </TouchableOpacity>
 
             <View style={styles.signupContainer}>
               <Text style={styles.signupText}>Don't have an account? </Text>
-              <TouchableOpacity onPress={() => navigation?.navigate('SignUp')}>
+              <TouchableOpacity onPress={() => router.push('/signup')}>
                 <Text style={styles.signupLink}>Sign Up</Text>
               </TouchableOpacity>
             </View>
@@ -125,6 +135,15 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     padding: 24,
   },
+  passwordContainer: {
+    position: 'relative',
+  },
+  eyeIcon: {
+    position: 'absolute',
+    right: 12,
+    top: 54,
+    zIndex: 1,
+  },
   error: {
     color: '#ff4444',
     fontSize: 14,
@@ -137,6 +156,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     marginTop: 8,
+  },
+  loginButtonDisabled: {
+    opacity: 0.7,
   },
   loginButtonText: {
     color: '#fff',

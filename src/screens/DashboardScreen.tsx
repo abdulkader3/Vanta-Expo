@@ -1,15 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, FlatList, Image } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, FlatList, Image, Alert } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { LoadingIndicator, ErrorDisplay, StatusBadge } from '@/components/ui';
 import { productService, newProductService } from '@/services';
 import { Product } from '@/types';
-
-interface DashboardScreenProps {
-  navigation?: any;
-}
+import { useAuth } from '@/context/AuthContext';
 
 const StatCard: React.FC<{ title: string; value: string; icon: string; color: string }> = ({ 
   title, value, icon, color 
@@ -32,7 +30,9 @@ const QuickAction: React.FC<{ title: string; icon: string; onPress: () => void }
   </TouchableOpacity>
 );
 
-export default function DashboardScreen({ navigation }: DashboardScreenProps) {
+export default function DashboardScreen() {
+  const router = useRouter();
+  const { user, logout } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -45,6 +45,7 @@ export default function DashboardScreen({ navigation }: DashboardScreenProps) {
   const loadData = async () => {
     try {
       setLoading(true);
+      setError('');
       const data = await newProductService.getMyProducts();
       setProducts(data.slice(0, 5));
       setStats({
@@ -53,8 +54,17 @@ export default function DashboardScreen({ navigation }: DashboardScreenProps) {
         pending: data.filter(p => p.status === 'pending').length,
         lowStock: data.filter(p => p.stock < 10).length,
       });
-    } catch (err) {
-      setError('Failed to load data');
+    } catch (err: any) {
+      console.error('Dashboard load error:', err);
+      if (err.message?.includes('unauthorized') || err.message?.includes('token') || err.message?.includes('401')) {
+        setError('Session expired. Please login again.');
+        setTimeout(async () => {
+          await logout();
+          router.replace('/login');
+        }, 2000);
+      } else {
+        setError(err.message || 'Failed to load data');
+      }
     } finally {
       setLoading(false);
     }
@@ -76,10 +86,10 @@ export default function DashboardScreen({ navigation }: DashboardScreenProps) {
     <ScrollView style={styles.container}>
       <LinearGradient colors={['#64ff52', '#337323']} style={styles.header}>
         <View style={styles.headerContent}>
-          <Text style={styles.greeting}>Welcome back!</Text>
+          <Text style={styles.greeting}>Welcome back, {user?.fullName || user?.userName || 'User'}!</Text>
           <Text style={styles.title}>Dashboard</Text>
         </View>
-        <TouchableOpacity style={styles.profileIcon}>
+        <TouchableOpacity style={styles.profileIcon} onPress={() => router.push('/(tabs)/profile')}>
           <MaterialCommunityIcons name="account-circle" size={48} color="#fff" />
         </TouchableOpacity>
       </LinearGradient>
@@ -94,9 +104,9 @@ export default function DashboardScreen({ navigation }: DashboardScreenProps) {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Quick Actions</Text>
         <View style={styles.quickActions}>
-          <QuickAction title="Add Product" icon="plus-circle" onPress={() => navigation?.navigate('AddProductBasic')} />
-          <QuickAction title="View Orders" icon="cart" onPress={() => navigation?.navigate('OrdersList')} />
-          <QuickAction title="Categories" icon="shape" onPress={() => navigation?.navigate('CategoryList')} />
+          <QuickAction title="Add Product" icon="plus-circle" onPress={() => Alert.alert('Coming Soon', 'Add Product feature coming soon!')} />
+          <QuickAction title="View Orders" icon="cart" onPress={() => Alert.alert('Coming Soon', 'View Orders feature coming soon!')} />
+          <QuickAction title="Categories" icon="shape" onPress={() => Alert.alert('Coming Soon', 'Categories feature coming soon!')} />
         </View>
       </View>
 
@@ -106,10 +116,10 @@ export default function DashboardScreen({ navigation }: DashboardScreenProps) {
           <TouchableOpacity 
             key={product.id} 
             style={styles.productItem}
-            onPress={() => navigation?.navigate('ProductDetail', { productId: product.id })}
+            onPress={() => Alert.alert('Coming Soon', 'Product Detail coming soon!')}
           >
             <Image 
-              source={{ uri: product.images[0] || 'https://via.placeholder.com/60' }} 
+              source={{ uri: product.images && product.images[0] ? product.images[0] : 'https://via.placeholder.com/60' }} 
               style={styles.productImage}
             />
             <View style={styles.productInfo}>
@@ -123,11 +133,11 @@ export default function DashboardScreen({ navigation }: DashboardScreenProps) {
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Menu</Text>
-        {menuItems.map((item, index) => (
+        {menuItems.map((item) => (
           <TouchableOpacity 
             key={item.title} 
             style={styles.menuItem}
-            onPress={() => navigation?.navigate(item.screen)}
+            onPress={() => Alert.alert('Coming Soon', `${item.title} feature coming soon!`)}
           >
             <MaterialCommunityIcons name={item.icon as any} size={24} color={Colors.light.tint} />
             <Text style={styles.menuItemText}>{item.title}</Text>

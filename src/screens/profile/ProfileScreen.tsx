@@ -1,32 +1,48 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, Alert } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { LogoutButton } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 
-interface ProfileScreenProps {
-  navigation?: any;
-}
+export default function ProfileScreen() {
+  const router = useRouter();
+  const { user, logout } = useAuth();
 
-export default function ProfileScreen({ navigation }: ProfileScreenProps) {
-  const { user } = useAuth();
+  const handleLogout = () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to logout?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Logout', 
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+            router.replace('/login');
+          }
+        },
+      ]
+    );
+  };
 
   return (
     <ScrollView style={styles.container}>
       <View style={styles.header}>
         <Image 
-          source={{ uri: user?.avatar || 'https://via.placeholder.com/120' }} 
+          source={{ uri: user?.avatar || user?.coverImage || 'https://via.placeholder.com/120' }} 
           style={styles.avatar}
         />
-        <Text style={styles.name}>{user?.username || 'User'}</Text>
+        <Text style={styles.name}>{user?.fullName || user?.userName || 'User'}</Text>
         <Text style={styles.email}>{user?.email || 'user@example.com'}</Text>
       </View>
 
       <View style={styles.content}>
         <TouchableOpacity 
           style={styles.menuItem}
-          onPress={() => navigation?.navigate('EditProfile')}
+          onPress={() => Alert.alert('Coming Soon', 'Edit profile feature coming soon!')}
         >
           <MaterialCommunityIcons name="pencil" size={24} color={Colors.light.tint} />
           <Text style={styles.menuItemText}>Edit Profile</Text>
@@ -35,7 +51,7 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
 
         <TouchableOpacity 
           style={styles.menuItem}
-          onPress={() => navigation?.navigate('ChangePassword')}
+          onPress={() => Alert.alert('Coming Soon', 'Change password feature coming soon!')}
         >
           <MaterialCommunityIcons name="lock" size={24} color={Colors.light.tint} />
           <Text style={styles.menuItemText}>Change Password</Text>
@@ -54,7 +70,7 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
           <MaterialCommunityIcons name="chevron-right" size={24} color={Colors.light.icon} />
         </TouchableOpacity>
 
-        <LogoutButton onPress={() => navigation?.navigate('Login')} />
+        <LogoutButton onPress={handleLogout} />
       </View>
     </ScrollView>
   );
